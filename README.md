@@ -1,0 +1,1 @@
+A simple python Monte Carlo simulator for the Wharton High investment competition. 
