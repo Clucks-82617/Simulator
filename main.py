@@ -35,30 +35,31 @@ for sim in range(10_000):
         # Applying returns
         log_return = np.random.normal(mean, volatility)
         end_value = end_value* np.exp(log_return)
+        
+        if year >= 2033: 
+            withdrawl = 50_000
 
-        if year >= 2033:
-            if end_reserve >= 50_000:
-                end_reserve -= 50_000
-            else: 
-                reserve_failed = True
-                end_reserve = 0
+            reserve_withdrawl = min(end_reserve, withdrawl)
+            end_reserve -= reserve_withdrawl
 
-            shortfall = operating_reserve - end_reserve
+            if reserve_withdrawl < withdrawl:
+                failed = True
+
+            shortfall = withdrawl - reserve_withdrawl
 
             if end_value >= shortfall:
                 end_value -= shortfall
-                end_reserve += shortfall 
             else: 
-                end_reserve += end_value 
                 end_value = 0
                 failed = True
 
-        if year == 2033:
-            values_2033.append(end_value)
+            
+
+            if year == 2033:
+                values_2033.append(end_value)
 
     outcomes.append(end_value)
-    failiures
-.append(failed)
+    failiures.append(failed)
     reserve_outcomes.append(end_reserve)
     reserve_failiures.append(reserve_failed)
 
