@@ -1,6 +1,6 @@
 import numpy as np
 
-start_value = 300_000
+start_value = 300_000   
 start_reserve = 500_000
 expected_return = 0.07
 volatility = 0.16
@@ -12,7 +12,7 @@ mean = np.log(1 + expected_return) - (volatility**2)/2
 
 outcomes: list[float] = []
 profitable: list[bool] = []
-failiures: list[bool] = [] 
+faliures: list[bool] = [] 
 values_2033: list[float]= []
 
 reserve_outcomes: list[float] = []
@@ -35,31 +35,40 @@ for sim in range(10_000):
         # Applying returns
         log_return = np.random.normal(mean, volatility)
         end_value = end_value* np.exp(log_return)
-        
-        if year >= 2033: 
-            withdrawl = 50_000
 
-            reserve_withdrawl = min(end_reserve, withdrawl)
-            end_reserve -= reserve_withdrawl
+        if year >= 2033:
+            values_2033.append(end_value + end_reserve)
 
-            if reserve_withdrawl < withdrawl:
+            reserve_withdrawal = min(end_reserve, 50_000)
+            end_reserve -= reserve_withdrawal
+
+            if reserve_withdrawal < 50_000:
+                reserve_failed = True
+           
+            expense_shortfall = 50_000 - reserve_withdrawal
+
+            if end_value >= expense_shortfall:
+                end_value -= expense_shortfall
+            else:
                 failed = True
+                end_value = 0
+    
+            replenishment = operating_reserve - end_reserve
 
-            shortfall = withdrawl - reserve_withdrawl
-
-            if end_value >= shortfall:
-                end_value -= shortfall
-            else: 
+            if end_value >= replenishment:
+                end_value -= replenishment
+                end_reserve += replenishment
+            else:
+                reserve_failed = True
+                end_reserve += end_value
                 end_value = 0
                 failed = True
 
-            
-
-            if year == 2033:
-                values_2033.append(end_value)
+            if failed:
+                break
 
     outcomes.append(end_value)
-    failiures.append(failed)
+    faliures.append(failed)
     reserve_outcomes.append(end_reserve)
     reserve_failiures.append(reserve_failed)
 
@@ -76,7 +85,7 @@ for i in outcomes:
 mean_value = np.mean(outcomes)
 median_value = np.median(outcomes)
 profitable_times = np.mean(profitable)
-failed_times = np.mean(failiures)
+failed_times = np.mean(faliures)
 standard_dev = np.std(outcomes)
 percentile = np.percentile(outcomes, 10)
 mean_2033 = np.mean(values_2033)
@@ -84,17 +93,25 @@ percentile_2033 = np.percentile(values_2033, 10)
 average_remaining = mean_2033 - operating_reserve
 percentile_remaining = percentile_2033 - operating_reserve
 
+# values as multiples 
+multiples = np.array(outcomes) / start_value
+
+print("\nPortfolio value multiples:")
+print(f"Bottom 5%: {np.percentile(multiples, 5):.2f}x")
+print(f"Bottom 10%: {np.percentile(multiples, 10):.2f}x")
+print(f"Median: {np.percentile(multiples, 50):.2f}x")
+print(f"Top 10%: {np.percentile(multiples, 90):.2f}x")
+print(f"Top 5%: {np.percentile(multiples, 95):.2f}x")
+
 
 print(f"Average portfolio value after 16 years: ${np.mean(outcomes):,.2f}")
 print(f"Median portfolio value after 16 years: ${np.median(outcomes):,.2f}")
 print(f"Standard deviation: ${np.std(outcomes):,.2f}")
 print(f"10th percentile after 16 years: ${np.percentile(outcomes, 10):,.2f}")
 print(f"Profitable simulations: {np.mean(profitable):.2%}")
-print(f"Simulations that failed: {np.mean(failiures):.2%}")
-
+print(f"Simulations that failed: {np.mean(faliures):.2%}")
 print(f"\nAverage portfolio value in 2033: ${np.mean(values_2033):,.2f}")
 print(f"10th percentile in 2033: ${np.percentile(values_2033, 10):,.2f}")
 print(f"Average remaining after reserve: ${np.mean(values_2033) - operating_reserve:,.2f}")
 print(f"10th percentile remaining after reserve: ${np.percentile(values_2033, 10) - operating_reserve:,.2f}")
-
 print(f"Operating reserve failure rate: {np.mean(reserve_failiures):.2%}")
